@@ -1,37 +1,37 @@
-# MCP-modus in APIScan
+# MCP Mode in APIScan
 
-## Starten
+## Getting Started
 
-Geef de volledige MCP-endpoint-URL op, inclusief bijvoorbeeld `/mcp`:
-
-```powershell
-python apiscan.py --mcp --url https://jouw-server.example/mcp --flow none
-```
-
-Met authenticatie:
+Provide the full MCP endpoint URL, including for example `/mcp`:
 
 ```powershell
-python apiscan.py --mcp --url https://jouw-server.example/mcp --flow token --token "JOUW_TOKEN"
+python apiscan.py --mcp --url https://your-server.example/mcp --flow none
 ```
 
-De bestaande authenticatieflows, API-key, mTLS, proxy, timeout, TLS-instelling en headers-file blijven beschikbaar. Een anonieme probe gebruikt een aparte client zonder tokens, cookies, API-key, clientcertificaat of netrc-credentials. Bij mTLS kan deze probe daardoor niet verbinden; dat wordt als onbeslist geregistreerd.
+With authentication:
 
-In de GUI staat bij Target URL de keuze **MCP HTTP (--mcp)**. Vul de MCP-endpoint-URL in. In deze modus worden Swagger, crawling en REST-modulekeuzes uit de opdracht weggelaten.
+```powershell
+python apiscan.py --mcp --url https://your-server.example/mcp --flow token --token "YOUR_TOKEN"
+```
 
-## Wat deze versie uitvoert
+Existing authentication flows, API key, mTLS, proxy, timeout, TLS settings, and headers file remain available. An anonymous probe uses a separate client without tokens, cookies, API key, client certificate, or netrc credentials. With mTLS, this probe may fail to connect; that is recorded as unresolved.
 
-- MCP-initialisatie, protocolonderhandeling en initialized-notificatie.
-- Discovery van geadverteerde tools, resources, resourcetemplates en prompts, met paginering.
-- Validatie van tool-JSON-Schema's en de structuur van resource-, template- en promptmetadata.
-- Een normale ping en een ping met een onbekende Origin; waarneembare CORS-headers worden gecontroleerd op een toegestane test-Origin.
-- Discovery zonder authenticatie en met een ongeldige bearer-token.
-- JSON- en SSE-responses, MCP-resultaatstructuren, begrensde responsegrootte, timeouts en aantal discoverypagina's.
+In the GUI, Target URL shows the **MCP HTTP (--mcp)** option. Enter the MCP endpoint URL. In this mode, Swagger, crawling, and REST module choices are omitted from the command.
 
-Publieke discovery wordt als informatieve observatie beschreven. Dit bewijst geen onbevoegde tooltoegang. Token-audience, signatures, gebruikersisolatie, resource-inhoud en businessrechten worden niet door deze discoverychecks bewezen.
+## What This Version Performs
 
-## Expliciet resources lezen en prompts ophalen
+- MCP initialization, protocol negotiation, and initialized notification.
+- Discovery of advertised tools, resources, resource templates, and prompts, with pagination.
+- Validation of tool JSON schemas and the structure of resource, template, and prompt metadata.
+- A normal ping and a ping with an unknown Origin; observable CORS headers are checked for an allowed test Origin.
+- Discovery without authentication and with an invalid bearer token.
+- JSON and SSE responses, MCP result structures, bounded response size, timeouts, and discovery page counts.
 
-Standaard voert APIScan geen `resources/read` of `prompts/get` uit. Je kunt geselecteerde resources en prompts expliciet opgeven in een JSON-bestand:
+Public discovery is described as an informative observation. This does not prove unauthorized tool access. Token audience, signatures, user isolation, resource content, and business rights are not proven by these discovery checks.
+
+## Explicit Resource Reading and Prompt Retrieval
+
+By default, APIScan does not execute `resources/read` or `prompts/get`. You can explicitly specify selected resources and prompts in a JSON file:
 
 ```json
 [
@@ -41,24 +41,24 @@ Standaard voert APIScan geen `resources/read` of `prompts/get` uit. Je kunt gese
 ```
 
 ```powershell
-python apiscan.py --mcp --url https://jouw-server.example/mcp --mcp-reads-file .\mcp_reads.json
+python apiscan.py --mcp --url https://your-server.example/mcp --mcp-reads-file .\mcp_reads.json
 ```
 
-Selecties moeten overeenkomen met de ontdekte resource-URI's en promptnamen. Promptargumenten worden gecontroleerd tegen de argumentdefinities uit `prompts/list`. Maximaal 20 selecties en 64 KiB per bestand. De server voert de verzoeken uit; lees daarom alleen resources/prompts waarvoor je toestemming hebt. APIScan bewaart of rapporteert de teruggegeven inhoud en opgegeven promptargumenten niet, maar registreert wel dat een selectie is uitgevoerd en hoeveel contentitems/berichten zijn teruggekomen. MCP-servermetadata en eventuele neveneffecten van resources/prompts blijven onbetrouwbaar; de optie is daarom expliciet en standaard uitgeschakeld.
+Selections must match discovered resource URIs and prompt names. Prompt arguments are validated against argument definitions from `prompts/list`. Maximum 20 selections and 64 KiB per file. The server executes the requests; therefore, only read resources/prompts for which you have permission. APIScan does not retain or report the returned content and provided prompt arguments, but records that a selection was executed and how many content items/messages were returned. MCP server metadata and any side effects of resources/prompts remain untrusted; the option is therefore explicit and disabled by default.
 
-## Reikwijdte
+## Scope
 
-Dit is een uitgebreide, niet-destructieve baseline-audit, geen garantie op volledige security-assurance van een MCP-server. Tooltoegang met verschillende gebruikers, OAuth-tokenvalidatie, backend-autorisatie, toolimplementaties, prompt-injection-impact en resource-neveneffecten vereisen een geautoriseerde testopstelling en handmatige controles. APIScan voert geen automatische tool-fuzzing of ongekozen toolcalls uit. Origin/CORS-resultaten zijn observaties van de geteste endpoint en bewijzen op zichzelf geen exploitbaarheid.
+This is a comprehensive, non-destructive baseline audit, not a guarantee of full security assurance of an MCP server. Tool access with different users, OAuth token validation, backend authorization, tool implementations, prompt injection impact, and resource side effects require an authorized test setup and manual checks. APIScan does not perform automatic tool fuzzing or unselected tool calls. Origin/CORS results are observations of the tested endpoint and do not by themselves prove exploitability.
 
-Ondersteunde protocolversies: `2025-11-25` (standaard), `2025-06-18` en `2025-03-26`. Gebruik zo nodig `--mcp-version 2025-06-18`. Een onondersteunde onderhandelde versie levert een onvolledige scan op. Deze versie ondersteunt Streamable HTTP; stdio, de oude HTTP+SSE-transportvorm, protocolrevisies uit 2026 en SSE-herverbinding worden expliciet buiten de scope vermeld.
+Supported protocol versions: `2025-11-25` (default), `2025-06-18`, and `2025-03-26`. Use `--mcp-version 2025-06-18` if needed. An unsupported negotiated version yields an incomplete scan. This version supports Streamable HTTP; stdio, the old HTTP+SSE transport form, protocol revisions from 2026, and SSE reconnection are explicitly out of scope.
 
-Deze modus draait zelfstandig: geef geen `--swagger`, `--crawl` of `--api1` t/m `--api11` mee. REST-planopties worden afgewezen. Er worden geen bestaande REST-fuzzers automatisch op de MCP-endpoint losgelaten.
+This mode runs independently: do not provide `--swagger`, `--crawl`, or `--api1` through `--api11`. REST plan options are rejected. Existing REST fuzzers are not automatically unleashed on the MCP endpoint.
 
-## Expliciete toolaanroepen
+## Explicit Tool Calls
 
-Standaard wordt geen `tools/call` uitgevoerd, ook niet als de server een tool als read-only omschrijft. Serverannotaties en beschrijvingen zijn onbetrouwbare metadata.
+By default, `tools/call` is not executed, even if the server describes a tool as read-only. Server annotations and descriptions are untrusted metadata.
 
-Een expliciete selectie kan in een JSON-bestand worden gegeven. Kies bestaande toolnamen en passende arguments uit `mcp_inventory.json`. Bijvoorbeeld, uitsluitend als de server daadwerkelijk een geschikte `echo`-tool heeft:
+An explicit selection can be provided in a JSON file. Choose existing tool names and appropriate arguments from `mcp_inventory.json`. For example, only if the server actually has a suitable `echo` tool:
 
 ```json
 [
@@ -67,29 +67,29 @@ Een expliciete selectie kan in een JSON-bestand worden gegeven. Kies bestaande t
 ```
 
 ```powershell
-python apiscan.py --mcp --url https://jouw-server.example/mcp --mcp-calls-file .\mcp_calls.json
+python apiscan.py --mcp --url https://your-server.example/mcp --mcp-calls-file .\mcp_calls.json
 ```
 
-Alle selecties worden vooraf tegen de ontdekte JSON-schema's gevalideerd. Externe schema-references worden niet opgehaald. Maximaal 20 expliciete calls, maximaal 64 KiB voor het aanroepenbestand. De optie voert de geselecteerde acties werkelijk uit; kies acties en testgegevens die je op de doelserver wilt uitvoeren. Requests worden niet automatisch herhaald. Toolarguments en toolresultaten worden niet in de rapporten opgeslagen; een teruggegeven toolfout wordt als observatie beschreven. Een geslaagde call bewijst geen correcte businessrechten of afwezigheid van SSRF.
+All selections are pre-validated against discovered JSON schemas. External schema references are not fetched. Maximum 20 explicit calls, maximum 64 KiB for the calls file. The option actually executes the selected actions; choose actions and test data that you want to run on the target server. Requests are not automatically retried. Tool arguments and tool results are not stored in reports; a returned tool error is described as an observation. A successful call does not prove correct business rights or absence of SSRF.
 
-De schema-validator `jsonschema>=4.18.0` staat in requirements.txt en is alleen nodig voor expliciete toolaanroepen.
+The schema validator `jsonschema>=4.18.0` is listed in requirements.txt and is only needed for explicit tool calls.
 
-## Resultaten
+## Results
 
-- `mcp_inventory.json`: servermetadata, capabilities en ontdekte definities.
-- `log/coverage_mcp.json`: uitvoering, checks en scopebeperkingen.
-- `log/telemetry_mcp.json`: protocol-, discovery- en uitvoeringsproblemen.
-- `log/scan_modules.json`: MCP als geselecteerde module.
-- `api_mcp_report.html` en `module_reports.html`: MCP-modulebevindingen.
-- `review.html` en `combined_report.html`: bevindingen en uitvoeringscoverage.
-- `all_audit_findings.json`: export inclusief MCP-coverage, diagnostiek en modulekeuze.
+- `mcp_inventory.json`: server metadata, capabilities, and discovered definitions.
+- `log/coverage_mcp.json`: execution, checks, and scope limitations.
+- `log/telemetry_mcp.json`: protocol, discovery, and execution issues.
+- `log/scan_modules.json`: MCP as the selected module.
+- `api_mcp_report.html` and `module_reports.html`: MCP module findings.
+- `review.html` and `combined_report.html`: findings and execution coverage.
+- `all_audit_findings.json`: export including MCP coverage, diagnostics, and module selection.
 
-Inventarisdata blijft onbetrouwbare serverdata en wordt niet als scannerinstructie uitgevoerd. Credentials en MCP-sessie-IDs worden niet als bevindingen opgeslagen.
+Inventory data remains untrusted server data and is not executed as scanner instructions. Credentials and MCP session IDs are not stored as findings.
 
-Exitcode 0 betekent dat de geselecteerde controles zijn afgerond, ook als er bevindingen zijn. Exitcode 2 betekent een onvolledige scan of configuratiefout. Een voltooide discovery is geen volledige MCP-securityaudit. Geautomatiseerde SSRF/command-injection-tests, tests met twee gebruikers, AI-prompt-injection-tests en stdio zijn vervolgstappen.
+Exit code 0 means the selected checks completed, even if findings are present. Exit code 2 means an incomplete scan or configuration error. A completed discovery is not a complete MCP security audit. Automated SSRF/command-injection tests, two-user tests, AI prompt injection tests, and stdio are follow-up steps.
 
-## Specificatie en validatie
+## Specification and Validation
 
-Implementatie gebaseerd op de officiële [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) en [security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices).
+Implementation based on the official [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools), and [security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices).
 
-Gerichte MCP-tests: `python -m pytest tests/test_mcp_audit.py`. Deze testen onder andere opt-in gedrag, selectievalidatie, metadata- en antwoordstructuren, CORS-observaties en dataminimalisatie voor resources en prompts.
+Targeted MCP tests: `python -m pytest tests/test_mcp_audit.py`. These tests cover, among other things, opt-in behavior, selection validation, metadata and response structures, CORS observations, and data minimization for resources and prompts.

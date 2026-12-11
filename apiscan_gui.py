@@ -301,6 +301,8 @@ class APISCANApp:
         self.form_login_token_path_var = StringVar()
         self.headers_file_var = StringVar()
         self.ids_file_var = StringVar()
+        self.mcp_reads_file_var = StringVar()
+        self.mcp_calls_file_var = StringVar()
         self.request_data_file_var = StringVar()
         self.api10_data_file_var = StringVar()
         self.severity_file_var = StringVar()
@@ -649,6 +651,25 @@ class APISCANApp:
                    command=lambda: self._browse_file("severity_file_var", "*.json")
                    ).pack(side="left", padx=(2, 0))
 
+        mcp_reads_frame = ttk.Frame(inner, style="Card.TFrame")
+        mcp_reads_frame.grid(row=11, column=0, sticky="ew", padx=14, pady=(4, 2))
+        ttk.Label(mcp_reads_frame, text="MCP Reads JSON", style="Card.TLabel",
+                  width=16, anchor=E).pack(side="left", padx=(0, 8))
+        ttk.Entry(mcp_reads_frame, textvariable=self.mcp_reads_file_var, width=42).pack(side="left")
+        ttk.Button(mcp_reads_frame, text="...", width=3, style="Small.TButton",
+                   command=lambda: self._browse_file("mcp_reads_file_var", "*.json")
+                   ).pack(side="left", padx=(2, 0))
+
+        mcp_calls_frame = ttk.Frame(inner, style="Card.TFrame")
+        mcp_calls_frame.grid(row=12, column=0, sticky="ew", padx=14, pady=(2, 4))
+        ttk.Label(mcp_calls_frame, text="MCP Tool Calls JSON", style="Card.TLabel",
+                  width=16, anchor=E).pack(side="left", padx=(0, 8))
+        ttk.Entry(mcp_calls_frame, textvariable=self.mcp_calls_file_var, width=42).pack(side="left")
+        ttk.Button(mcp_calls_frame, text="...", width=3, style="Small.TButton",
+                   command=lambda: self._browse_file("mcp_calls_file_var", "*.json")
+                   ).pack(side="left", padx=(2, 0))
+        ttk.Label(mcp_calls_frame, text="Executes selected tools",
+                  style="Muted.TLabel").pack(side="left", padx=(8, 0))
 
         account_files_frame = ttk.Frame(inner, style="Card.TFrame")
         account_files_frame.grid(row=10, column=0, sticky="ew", padx=14, pady=(2, 4))
@@ -1911,14 +1932,32 @@ class APISCANApp:
             args=[flag for flag in args if flag not in ('--plan-only','--plan-then-scan','--verify-plan','--api3-active','--chain-mode')]
             if '--chain-depth' in args:
                 index=args.index('--chain-depth');del args[index:index+2]
+            self._append_mcp_file_args(args)
             args.append('--mcp')
         return args
+
+    def _append_mcp_file_args(self, args: list[str]) -> None:
+        for flag, var in (
+            ("--mcp-reads-file", self.mcp_reads_file_var),
+            ("--mcp-calls-file", self.mcp_calls_file_var),
+        ):
+            path = var.get().strip()
+            if path:
+                args.extend([flag, path])
 
     def _start_scan(self):
         url = self.url_var.get().strip()
         if not url:
             messagebox.showerror("Validation Error", "Target URL is required.")
             return
+
+        if self.mcp_var.get() and self.mcp_calls_file_var.get().strip():
+            if not messagebox.askyesno(
+                "Confirm MCP tool execution",
+                "The selected MCP tools will actually run and may change data or trigger actions on the server.\n\n"
+                "Continue only if you reviewed the calls file and are authorized to run these tools."
+            ):
+                return
 
         if not self.mcp_var.get() and not self.swagger_var.get().strip() and not self.crawl_var.get():
             if not messagebox.askyesno(

@@ -1707,6 +1707,7 @@ def main() -> None:
     parser.add_argument('--mcp-version',choices=['2025-11-25','2025-06-18','2025-03-26'],default='2025-11-25',help='MCP protocol version to negotiate')
     parser.add_argument('--mcp-max-pages',type=int,default=10,help='Maximum discovery pages per MCP list (1-100)')
     parser.add_argument('--mcp-calls-file',help='JSON array of explicit {name, arguments} tool calls; tools are not called by default')
+    parser.add_argument('--mcp-reads-file',help='JSON array of explicit resources/read and prompts/get selections; reads are not made by default')
     parser.add_argument('--swagger', help='Path to Swagger/OpenAPI JSON file (optional with --crawl)')
     parser.add_argument(
         '--crawl',
@@ -1824,12 +1825,13 @@ def main() -> None:
         if not 1 <= args.mcp_max_pages <= 100:
             parser.error('--mcp-max-pages must be between 1 and 100')
         try:
-            from mcp_audit import load_calls
+            from mcp_audit import load_calls, load_reads
             load_calls(args.mcp_calls_file)
+            load_reads(args.mcp_reads_file)
         except (ValueError,OSError) as exc:
             parser.error(str(exc))
-    elif args.mcp_calls_file:
-        parser.error('--mcp-calls-file requires --mcp')
+    elif args.mcp_calls_file or args.mcp_reads_file:
+        parser.error('--mcp-calls-file and --mcp-reads-file require --mcp')
     builtins.args = args
     if getattr(args, 'severity_file', None):
         try:
